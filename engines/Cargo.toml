@@ -19,13 +19,13 @@ serde_json = { version = "=1.0.154", default-features = false, features = ["std"
 postgres = { version = "=0.19.14", default-features = false, features = ["with-serde_json-1"] }
 rustls = { version = "=0.23.46", default-features = false, features = ["ring", "std", "tls12"] }
 tokio-postgres-rustls = { version = "=0.14.0", default-features = false }
-webpki-roots = { version = "=1.0.11", default-features = false }
+webpki-roots = { version = "=1.0.12", default-features = false }
 # AES-256-GCM and the system CSPRNG for rotate-data-key (already rustls's crypto provider).
 ring = { version = "=0.17.14", default-features = false, features = ["std"] }
 # migrate-legacy: the legacy SQLite files, read only, with SQLite built in rather than from the
 # host; and the S3 calls of object storage, over the same rustls and ring as PostgreSQL.
-rusqlite = { version = "=0.41.1", default-features = false, features = ["bundled"] }
-ureq = { version = "=3.5.1", default-features = false, features = ["rustls"] }
+rusqlite = { version = "=0.43.0", default-features = false, features = ["bundled"] }
+ureq = { version = "=3.5.2", default-features = false, features = ["rustls"] }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
