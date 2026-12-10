@@ -198,7 +198,7 @@ func resolveSharedPGBin(versionDir string) string {
 }
 
 func isRealDir(path string) bool {
-	info, err := os.Lstat(path)
+	info, err := os.Lstat(path) //nolint:gosec // path is constructed under the install root and validated by isSafePG18RuntimeName
 	return err == nil && info.IsDir()
 }
 

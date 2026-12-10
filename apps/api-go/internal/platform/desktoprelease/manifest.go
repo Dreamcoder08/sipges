@@ -21,9 +21,9 @@ import (
 // Manifest is a verified release.json.
 type Manifest struct {
 	Version         string
-	MinimumPrevious *string // nil when the release accepts any installed version
-	Platform        string  // Node's process.platform: win32, linux, darwin
-	Arch            string  // Node's process.arch: x64, arm64
+	MinimumPrevious *string    // nil when the release accepts any installed version
+	Platform        string     // Node's process.platform: win32, linux, darwin
+	Arch            string     // Node's process.arch: x64, arm64
 	Notes           *string    // release notes for the update notice, nil when absent
 	ExpiresAt       *time.Time // optional RFC 3339 anti-freeze expiry in UTC (ADR 0037 §3), nil when absent
 	// Files maps each package file to its SHA-256 in hex; FileOrder lists them in manifest order.

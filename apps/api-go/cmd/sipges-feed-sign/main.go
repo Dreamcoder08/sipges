@@ -119,10 +119,10 @@ func run(args []string, stdout io.Writer) error {
 	feedBytes = append(feedBytes, '\n')
 	sig := base64.StdEncoding.EncodeToString(ed25519.Sign(priv, feedBytes)) + "\n"
 
-	if err := os.WriteFile(filepath.Join(outDir, "feed.json"), feedBytes, 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(outDir, "feed.json"), feedBytes, 0o600); err != nil {
 		return err
 	}
-	if err := os.WriteFile(filepath.Join(outDir, "feed.sig"), []byte(sig), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(outDir, "feed.sig"), []byte(sig), 0o600); err != nil {
 		return err
 	}
 	_, _ = fmt.Fprintf(stdout, "Feed signed: %s (%s/%s, %d bytes, sha256 %s, expires %s)\n",

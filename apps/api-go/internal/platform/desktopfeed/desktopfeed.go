@@ -41,6 +41,7 @@ const (
 	maxRedirects                   = 5
 )
 
+// Sentinel errors returned by FetchUpdate for security and integrity refusals.
 var (
 	ErrInsecureURL         = errors.New("desktop feed requires HTTPS URLs")
 	ErrSignatureMalformed  = errors.New("feed signature is malformed")
@@ -328,7 +329,7 @@ func verifyEd25519(pub ed25519.PublicKey, data, sigData []byte) error {
 func parseAndValidateFeed(data []byte, now time.Time, allowHTTP bool) (*feedDocument, error) {
 	var doc feedDocument
 	if err := json.Unmarshal(data, &doc); err != nil {
-		return nil, fmt.Errorf("%w: %v", ErrFeedInvalid, err)
+		return nil, fmt.Errorf("%w: %w", ErrFeedInvalid, err)
 	}
 	if doc.Format != 1 {
 		return nil, fmt.Errorf("%w: unsupported format %d", ErrFeedInvalid, doc.Format)

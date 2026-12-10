@@ -19,7 +19,7 @@ const maxZipEntries = 50_000
 func extractZipSafe(zipPath, dst string, maxExtracted int64) error {
 	zr, err := zip.OpenReader(zipPath)
 	if err != nil {
-		return fmt.Errorf("%w: %v", ErrUnsafeArchive, err)
+		return fmt.Errorf("%w: %w", ErrUnsafeArchive, err)
 	}
 	defer zr.Close() //nolint:errcheck // read-only
 
@@ -98,11 +98,11 @@ func extractZipSafe(zipPath, dst string, maxExtracted int64) error {
 		case e.isSymlink:
 			continue
 		case e.isDir:
-			if err := os.MkdirAll(e.targetPath, 0o755); err != nil {
+			if err := os.MkdirAll(e.targetPath, 0o750); err != nil {
 				return err
 			}
 		default:
-			if err := os.MkdirAll(filepath.Dir(e.targetPath), 0o755); err != nil {
+			if err := os.MkdirAll(filepath.Dir(e.targetPath), 0o750); err != nil {
 				return err
 			}
 			remaining := maxExtracted - totalWritten
@@ -134,7 +134,7 @@ func extractZipSafe(zipPath, dst string, maxExtracted int64) error {
 		if !isWithin(absPkg, resolved) {
 			return fmt.Errorf("%w: symlink %q escapes package/", ErrUnsafeArchive, e.file.Name)
 		}
-		if err := os.MkdirAll(filepath.Dir(e.targetPath), 0o755); err != nil {
+		if err := os.MkdirAll(filepath.Dir(e.targetPath), 0o750); err != nil {
 			return err
 		}
 		if err := os.Symlink(filepath.FromSlash(linkStr), e.targetPath); err != nil {

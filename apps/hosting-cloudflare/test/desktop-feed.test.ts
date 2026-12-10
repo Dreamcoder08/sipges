@@ -79,9 +79,12 @@ describe('handleDesktopFeedRequest (ADR 0037 §5)', () => {
 
   it('serves valid release zip and rejects traversal or non-zip paths', async () => {
     const ok = await handleDesktopFeedRequest(
-      new Request('https://updates.example.com/desktop-updates/releases/sipges-1.2.0-win32-x64.zip', {
-        headers: { Authorization: `Bearer ${token}` },
-      }),
+      new Request(
+        'https://updates.example.com/desktop-updates/releases/sipges-1.2.0-win32-x64.zip',
+        {
+          headers: { Authorization: `Bearer ${token}` },
+        },
+      ),
       bucket,
       token,
     );

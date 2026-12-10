@@ -46,9 +46,10 @@ func publicPEM(t *testing.T, pub ed25519.PublicKey) string {
 	return string(pem.EncodeToMemory(&pem.Block{Type: "PUBLIC KEY", Bytes: der}))
 }
 
-// buildReleaseZip creates a valid signed release directory and zips it into memory.
-func buildReleaseZip(t *testing.T, key ed25519.PrivateKey, version string, extraZipEntry func(zw *zip.Writer)) []byte {
+// buildReleaseZip creates a valid signed release directory for 1.2.0 and zips it into memory.
+func buildReleaseZip(t *testing.T, key ed25519.PrivateKey, extraZipEntry func(zw *zip.Writer)) []byte {
 	t.Helper()
+	const version = "1.2.0"
 	pub := key.Public().(ed25519.PublicKey)
 	dir := filepath.Join(t.TempDir(), "rel-"+version)
 	pkg := filepath.Join(dir, "package")
@@ -162,7 +163,7 @@ func signFeed(t *testing.T, key ed25519.PrivateKey, feed any) ([]byte, string) {
 
 func TestFetchUpdateSuccessAndETag304(t *testing.T) {
 	pub, priv := newKey(t)
-	zipBytes := buildReleaseZip(t, priv, "1.2.0", nil)
+	zipBytes := buildReleaseZip(t, priv, nil)
 	sum := sha256.Sum256(zipBytes)
 	zipHash := hex.EncodeToString(sum[:])
 
@@ -250,7 +251,7 @@ func TestFetchUpdateSuccessAndETag304(t *testing.T) {
 func TestFetchUpdateSecurityRefusals(t *testing.T) {
 	pub, priv := newKey(t)
 	_, otherPriv := newKey(t)
-	validZip := buildReleaseZip(t, priv, "1.2.0", nil)
+	validZip := buildReleaseZip(t, priv, nil)
 	sum := sha256.Sum256(validZip)
 	validHash := hex.EncodeToString(sum[:])
 
@@ -368,7 +369,7 @@ func TestFetchUpdateSecurityRefusals(t *testing.T) {
 	})
 
 	t.Run("rejects zip-slip path traversal and cleans staging", func(t *testing.T) {
-		evilZip := buildReleaseZip(t, priv, "1.2.0", func(zw *zip.Writer) {
+		evilZip := buildReleaseZip(t, priv, func(zw *zip.Writer) {
 			w, err := zw.Create("../escape.txt")
 			if err != nil {
 				t.Fatal(err)
@@ -461,7 +462,7 @@ func TestFetchUpdateSecurityRefusals(t *testing.T) {
 	})
 
 	t.Run("rejects chained-symlink escape in zip", func(t *testing.T) {
-		evilZip := buildReleaseZip(t, priv, "1.2.0", func(zw *zip.Writer) {
+		evilZip := buildReleaseZip(t, priv, func(zw *zip.Writer) {
 			h1 := &zip.FileHeader{Name: "package/x/a/b/c", Method: zip.Store}
 			h1.SetMode(fs.ModeSymlink | 0o777)
 			w1, _ := zw.CreateHeader(h1)
