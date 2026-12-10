@@ -214,6 +214,48 @@ while the pre-update copy it comes from is missing. The installers (`windows/ins
 folder (antivirus, indexer, an open Explorer window) is retried for 45 s before it counts as a
 failure.
 
+## Remote feed (HTTPS)
+
+A managed start can check a signed HTTPS feed instead of the local folder (ADR 0037). The
+launcher treats `SIPGES_DESKTOP_UPDATE_URL` as the release source **whenever it is set**, before
+`--releases`: the managed start scripts pass `<root>/releases`, which an update never rewrites, so
+the machine-level variable is the switch that survives updates. `SIPGES_DESKTOP_UPDATE_TOKEN` is
+the bearer token of that feed. `--releases <https-url>` works too, for a single start.
+
+```sh
+# On the machine, once (Windows; on Linux use the shell profile or the systemd unit):
+setx SIPGES_DESKTOP_UPDATE_URL "https://<public host>/desktop-updates/feed.json"
+setx SIPGES_DESKTOP_UPDATE_TOKEN "<token>"
+```
+
+The check is the same as the local one: signature with the key pinned inside the installed
+version, newer version, minimum previous, platform, every file hash; `expiresAt` in the feed
+refuses a stale one. Only an administrator's «Actualizar» installs it, with the pre-update copy,
+migration, readiness and rollback described above. Nothing is installed silently, and a machine
+without the variable (or offline) keeps using the local folder.
+
+Publishing a release:
+
+1. Sign it with the operator key: `release.mjs --package <built package> --out <release dir>
+   --key <key.pem> [--notes "…"]` (see the top of this file).
+2. Pack it for the feed, offline, with the same key:
+   `sipges-feed-sign --release <release dir> --key <key.pem> --out <feed dir> --base-url
+   https://<public host>/desktop-updates/releases [--ttl-days 30]`. It writes `feed.json`,
+   `feed.sig` and `releases/<version>-<platform>-<arch>.zip`; the signature covers the exact
+   `feed.json` bytes and its `expiresAt`.
+3. Upload to the private bucket under the keys the Worker serves:
+   `wrangler r2 object put sipges-desktop-updates/desktop-updates/feed.json --file <feed dir>/feed.json`,
+   the same for `feed.sig`, and `…/desktop-updates/releases/<file>.zip` for each zip.
+4. The Worker secret `DESKTOP_FEED_TOKEN` must hold the same token the machine sends. Without the
+   secret (or without the `DESKTOP_UPDATES` bucket binding) every `/desktop-updates/*` request
+   answers 503; a wrong token answers 401. Rotating it means changing the secret and each
+   machine's variable; the feed holds one token for every install today.
+
+The bucket (`sipges-desktop-updates`) is bound in `apps/hosting-cloudflare/wrangler.jsonc`; it is
+private and only the Worker reads it, behind the path allowlist
+(`desktop-updates/feed.json`, `desktop-updates/feed.sig`, `desktop-updates/releases/*.zip`), the
+Bearer token and `ETag`/`If-None-Match`.
+
 ## Limits
 
 - Tested on Linux with synthetic data and injected migration and readiness. The CLI boot path and

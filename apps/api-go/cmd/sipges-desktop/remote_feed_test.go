@@ -36,6 +36,38 @@ func TestIsRemoteFeedURL(t *testing.T) {
 	}
 }
 
+func TestUpdateSourcePrefersTheFeedURL(t *testing.T) {
+	const feed = "https://updates.example.com/desktop-updates/feed.json"
+	const local = "/root/SIPGES-app/releases"
+	cases := []struct {
+		name     string
+		releases string
+		environ  map[string]string
+		want     string
+	}{
+		// The managed scripts pass the install's own releases/ folder, which an update never
+		// rewrites: the machine's feed must win, or the laptop never polls it (ADR 0037).
+		{"feed over the script's folder", local, map[string]string{"SIPGES_DESKTOP_UPDATE_URL": feed}, feed},
+		{"feed over an explicit folder", "/mnt/usb/release", map[string]string{"SIPGES_DESKTOP_UPDATE_URL": " " + feed + " "}, feed},
+		{"feed over an explicit feed argument", "https://other.example.com/feed.json", map[string]string{"SIPGES_DESKTOP_UPDATE_URL": feed}, feed},
+		{"folder without a feed", local, nil, local},
+		{"blank feed falls back to the folder", local, map[string]string{"SIPGES_DESKTOP_UPDATE_URL": "  "}, local},
+		{"nothing configured", "", nil, ""},
+		{"feed without a folder", "", map[string]string{"SIPGES_DESKTOP_UPDATE_URL": feed}, feed},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			lookup := func(name string) (string, bool) {
+				value, ok := c.environ[name]
+				return value, ok
+			}
+			if got := updateSource(c.releases, lookup); got != c.want {
+				t.Fatalf("updateSource(%q) = %q, want %q", c.releases, got, c.want)
+			}
+		})
+	}
+}
+
 func TestFindRemoteUpdateStagesVerifiedRelease(t *testing.T) {
 	pub, priv, err := ed25519.GenerateKey(rand.Reader)
 	if err != nil {

@@ -22,7 +22,12 @@
   // Hyperdrive (GitHub variable SIPGES_HYPERDRIVE_ID). `wrangler dev` reads the database from
   // CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE instead.
   "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "00000000000000000000000000000000" }],
-  "r2_buckets": [{ "binding": "EVIDENCE", "bucket_name": "sipges-evidence" }],
+  "r2_buckets": [
+    { "binding": "EVIDENCE", "bucket_name": "sipges-evidence" },
+    // Private signed desktop release feed (ADR 0037 §5): feed.json, feed.sig and releases/*.zip,
+    // read only through /desktop-updates/* behind DESKTOP_FEED_TOKEN.
+    { "binding": "DESKTOP_UPDATES", "bucket_name": "sipges-desktop-updates" },
+  ],
   "triggers": { "crons": ["*/15 * * * *"] },
   // Not private: the public host. `localhost` serves `wrangler dev`; the deploy writes the owner's
   // (GitHub variable SIPGES_PUBLIC_HOST). Private values go through `wrangler secret put` (deployment guide).

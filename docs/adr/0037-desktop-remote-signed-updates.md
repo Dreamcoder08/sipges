@@ -75,6 +75,22 @@ Facts verified on 2026-12-10:
 - **Next work:** Tracked in `odd/tasks/desktop-remote-updates.md` (T1–T6). High-risk security and
   delivery slices (T2–T4) require focused unit tests and independent verification.
 
+## Implementation notes (2026-12-10)
+
+- **The machine variable wins over the scripts' folder.** The managed start scripts pass
+  `<root>/releases` to the launcher, and an update never rewrites those scripts, so
+  `SIPGES_DESKTOP_UPDATE_URL` takes precedence over `--releases` for every managed start.
+  `SIPGES_DESKTOP_UPDATE_TOKEN` carries the bearer token. `--releases <https-url>` still works for a
+  single start, and a machine without the variable keeps updating from the local folder (offline
+  path unchanged).
+- **Feed served from a dedicated private bucket.** `apps/hosting-cloudflare/wrangler.jsonc` binds
+  `DESKTOP_UPDATES` to the private `sipges-desktop-updates` R2 bucket, and the Worker secret
+  `DESKTOP_FEED_TOKEN` holds the token. Keys served: `desktop-updates/feed.json`,
+  `desktop-updates/feed.sig`, `desktop-updates/releases/*.zip`. Without the secret or the binding
+  the endpoint answers 503; a wrong token answers 401.
+- **One read-only token for every install today.** Per-install tokens remain future work; rotating
+  the token means changing the Worker secret and each machine's variable.
+
 ## Alternatives considered
 
 - **GitHub Releases directly from the private repo:** rejected because it requires storing a GitHub

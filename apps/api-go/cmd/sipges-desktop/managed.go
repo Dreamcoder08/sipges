@@ -35,7 +35,8 @@ const launcherUsage = `Usage: sipges-desktop --install <root> [--releases <dir|h
 Starts the current version of a managed install on 127.0.0.1 (default port 8000): its bundled
 PostgreSQL 18 (<version>/postgresql/bin, else --pg-bin or SIPGES_PG_BIN) on <state>/pg18 and its
 Go API (<version>/go/api). It checks <dir> for a newer signed release at startup and offers it in
-the app; updates run only after an administrator clicks «Actualizar». Without --releases no
+the app; updates run only after an administrator clicks «Actualizar». SIPGES_DESKTOP_UPDATE_URL
+(an https:// feed, with SIPGES_DESKTOP_UPDATE_TOKEN) wins over --releases; without either no
 check is made.
 --prepare-only creates a PostgreSQL 18 cluster in the state folder with the roles and an empty
 database (no migration: the Go launcher migrates when it starts), then stops it, so the one-time
@@ -741,6 +742,19 @@ func parseLauncherArgs(args []string, lookup func(string) (string, bool)) (launc
 	return o, nil
 }
 
+// updateSource is where this start checks for a newer version: SIPGES_DESKTOP_UPDATE_URL when it
+// is set, else --releases. The environment wins because the managed scripts pass the install's
+// own releases/ folder, which an update never rewrites, and the machine's HTTPS feed (ADR 0037)
+// must survive them; only a signed release is ever offered either way.
+func updateSource(releases string, lookup func(string) (string, bool)) string {
+	if raw, ok := lookup("SIPGES_DESKTOP_UPDATE_URL"); ok {
+		if url := strings.TrimSpace(raw); url != "" {
+			return url
+		}
+	}
+	return strings.TrimSpace(releases)
+}
+
 // runLauncherCLI is the managed launcher's command line; hold receives the launcher before it
 // starts, so a second stop signal can kill its server. It returns the exit code.
 func runLauncherCLI(ctx context.Context, args, environ []string, stdout, stderr io.Writer, hold func(*launcher)) int {
@@ -774,11 +788,7 @@ func runLauncherCLI(ctx context.Context, args, environ []string, stdout, stderr 
 		return 0
 	}
 	lookup := lookupIn(environ)
-	source := strings.TrimSpace(o.releases)
-	if source == "" {
-		raw, _ := lookup("SIPGES_DESKTOP_UPDATE_URL")
-		source = strings.TrimSpace(raw)
-	}
+	source := updateSource(o.releases, lookup)
 	findFn := findUpdate
 	timeout := checkTimeout
 	if source != "" {
