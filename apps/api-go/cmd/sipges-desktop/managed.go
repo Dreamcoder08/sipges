@@ -18,11 +18,12 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/Dreamcoder08/sipges/apps/api-go/internal/platform/desktoprelease"
 	"github.com/Dreamcoder08/sipges/apps/api-go/internal/platform/desktopupdate"
 	"github.com/Dreamcoder08/sipges/apps/api-go/internal/platform/localpg"
 )
 
-const launcherUsage = `Usage: sipges-desktop --install <root> [--releases <dir>] [--port <port>] [--pg-bin <dir>]
+const launcherUsage = `Usage: sipges-desktop --install <root> [--releases <dir|https-url>] [--port <port>] [--pg-bin <dir>]
        sipges-desktop --install <root> --prepare-only [--pg-bin <dir>]
        sipges-desktop --install <root> --release <dir> --state <dir> (--trust-key <public.pem> | --trust-release-key)
        sipges-desktop --install <root> --recover [--accept-restored-state] [--pg-bin <dir>]
@@ -71,8 +72,9 @@ var launcherVars = map[string]bool{
 }
 
 const (
-	checkTimeout = 10 * time.Second
-	pollEvery    = 500 * time.Millisecond
+	checkTimeout       = 10 * time.Second
+	remoteCheckTimeout = 60 * time.Second
+	pollEvery          = 500 * time.Millisecond
 	// bootTimeout bounds one migration or readiness boot of a version (boot.mjs timeoutMs).
 	bootTimeout = 120 * time.Second
 	// bootPortAttempts: the free port is released before the API binds it (boot.mjs PORT_ATTEMPTS).
@@ -704,9 +706,20 @@ func runLauncherCLI(ctx context.Context, args, environ []string, stdout, stderr 
 		}
 		return 0
 	}
-	source := ""
-	if o.releases != "" {
-		if source, err = filepath.Abs(o.releases); err != nil {
+	lookup := lookupIn(environ)
+	source := strings.TrimSpace(o.releases)
+	if source == "" {
+		raw, _ := lookup("SIPGES_DESKTOP_UPDATE_URL")
+		source = strings.TrimSpace(raw)
+	}
+	findFn := findUpdate
+	timeout := checkTimeout
+	if source != "" {
+		if isRemoteFeedURL(source) {
+			token, _ := lookup("SIPGES_DESKTOP_UPDATE_TOKEN")
+			timeout = remoteCheckTimeout
+			findFn = makeRemoteFind(ctx, token, desktoprelease.HostPlatform(), false)
+		} else if source, err = filepath.Abs(source); err != nil {
 			_, _ = fmt.Fprintln(stderr, "Error: "+err.Error())
 			return 1
 		}
@@ -714,7 +727,7 @@ func runLauncherCLI(ctx context.Context, args, environ []string, stdout, stderr 
 	hook := bootCheck(rt, filepath.Join(root, "update-boot.log"))
 	l := newLauncher(launchConfig{
 		Root: root, Source: source, Port: o.port, Log: newEventLog(stdout),
-		CheckTimeout: checkTimeout, Poll: pollEvery, Find: findUpdate,
+		CheckTimeout: timeout, Poll: pollEvery, Find: findFn,
 		Migrate: hook, Ready: hook, Verifier: releaseVerifier{},
 		Serve:       func(ctx context.Context, spec serverSpec) (server, error) { return startStack(ctx, rt, spec) },
 		StopOrphans: stopOrphanClusters(rt, root),
