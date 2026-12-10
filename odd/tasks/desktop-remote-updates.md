@@ -14,14 +14,15 @@ Branch: `feat/desktop-remote-updates` (from `origin/main` `49a8249a`).
 
 ## Tasks
 
-- T1 [x] — S1, S2, S3, S4, S5, S6: ADR 0037 (`docs/adr/0037-desktop-remote-signed-updates.md`, `docs/adr/README.md`) and this ODD plan. Route: inline. Commit: pending.
-- T2 [ ] — S3: Add optional `expiresAt` RFC 3339 validation and `KindManifestExpired` refusal in `apps/api-go/internal/platform/desktoprelease` with unit tests (TDD). High risk (security/contract): own commit + independent verifier. Route: inline.
-- T3 [ ] — S2, S3, S4: Implement `apps/api-go/internal/platform/desktopfeed` (HTTPS feed client with `ETag`/`If-None-Match` and bearer token, offline Ed25519 feed signature + `expiresAt` check, SHA-256 + size-capped download, safe zip extraction rejecting zip-slip/symlinks, full `desktoprelease.VerifyRelease` check) with unit tests against synthetic `httptest.Server`. High risk (security/delivery): own commit + independent verifier. Route: inline.
-- T4 [ ] — S2, S4: Wire `desktopfeed` into `apps/api-go/cmd/sipges-desktop` behind explicit `updateFeedUrl` / `SIPGES_DESKTOP_UPDATE_URL` while preserving local-folder fallback and `DesktopUpdateNotice` 1-click flow. High risk (delivery): own commit + independent verifier. Route: inline.
+- T1 [x] — S1, S2, S3, S4, S5, S6: ADR 0037 (`docs/adr/0037-desktop-remote-signed-updates.md`, `docs/adr/README.md`) and this ODD plan. Route: inline. Commit: `23b29911`.
+- T2 [x] — S3: Add optional `expiresAt` RFC 3339 validation and `KindManifestExpired` refusal in `apps/api-go/internal/platform/desktoprelease` with unit tests (TDD). High risk (security/contract): own commit + independent verifier PASS. Route: inline. Commit: `c566035a`.
+- T3 [x] — S2, S3, S4: Implement `apps/api-go/internal/platform/desktopfeed` (HTTPS feed client with `ETag`/`If-None-Match` and bearer token, offline Ed25519 feed signature + `expiresAt` check, SHA-256 + size-capped download, safe two-pass zip extraction rejecting zip-slip/chained symlinks/zip-bombs, full `desktoprelease.VerifyRelease` check) with unit tests against synthetic `httptest.Server`. High risk (security/delivery): own commit + independent verifier PASS after fixing chained-symlink & timeout findings. Route: inline. Commit: `2d947c15`.
+- T4 [x] — S2, S4: Wire `desktopfeed` into `apps/api-go/cmd/sipges-desktop` behind explicit `--releases <https-url>` / `SIPGES_DESKTOP_UPDATE_URL` while preserving local-folder fallback, `stillVerified` local re-check, env secret isolation, and `DesktopUpdateNotice` 1-click flow. High risk (delivery): own commit + independent verifier finding (`stillVerified` dispatch) fixed and tested. Route: inline. Commit: `e3bf7c0d`.
 - T5 [ ] — S6: Split PostgreSQL 18 runtime into shared `<root>/runtime/pg18-<ver>` so routine app updates ship only SIPGES binaries and web assets. Route: inline.
 - T6 [ ] — S5: Cloudflare Worker + R2 private feed endpoint, offline Ed25519 publish script, and Windows rehearsal. Route: inline.
 
 ## Log
 
 - L1 (2026-12-10): Owner: «muy bien algo que se me ha ocurrido es que todo este sincronizado por ejemplo como hace herdr-app para auto-actualizarse o seleccionar un botton y actualizar todo la app , se reinicia y mas casi de forma automatica asi debe ser el proyecto sipges , cuestiona con informacion actualizada e la web 2026 diciembre» → «yes te autorizo todo and continue».
-- L2 (2026-12-10): T1 completed. Created ADR 0037 and this ODD plan on clean worktree `.worktrees/desktop-remote-updates` from `origin/main` (`49a8249a`).
+- L2 (2026-12-10): T1 completed (`23b29911`). Created ADR 0037 and this ODD plan on clean worktree `.worktrees/desktop-remote-updates` from `origin/main` (`49a8249a`).
+- L3 (2026-12-10): T2 (`c566035a`), T3 (`2d947c15`), T4 (`e3bf7c0d`) completed and verified with `go test -race` + `go vet`. Independent Security Verifier caught (1) chained-symlink escape in `extractZipSafe`, (2) 30s total client timeout on archive downloads, and (3) `stillVerified` local-dir dispatch in `managed.go`; all fixed with regression tests. T5–T6 remain open.
