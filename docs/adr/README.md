@@ -40,6 +40,7 @@ Format: [Michael Nygard ADR](https://cognitect.com/blog/2011/11/15/documenting-a
 | [0034](0034-rust-placement-criterion.md) | Rust placement criterion: measured need, not a fixed list | Accepted |
 | [0035](0035-local-install-two-api-replicas.md) | Local install: an optional second API behind Caddy, taken in turns with health checks | Accepted |
 | [0036](0036-desktop-go-with-bundled-postgresql.md) | Desktop install on the Go API with a bundled PostgreSQL 18 | Accepted |
+| [0037](0037-desktop-remote-signed-updates.md) | Remote signed desktop updates over HTTPS with offline Ed25519 trust | Accepted |
 
 Behavioral baseline: [`docs/migration/behavior-contract.md`](../migration/behavior-contract.md).
 
