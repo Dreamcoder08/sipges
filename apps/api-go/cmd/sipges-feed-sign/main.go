@@ -88,7 +88,7 @@ func run(args []string, stdout io.Writer) error {
 	m := rel.Manifest
 	zipName := fmt.Sprintf("sipges-%s-%s-%s.zip", m.Version, m.Platform, m.Arch)
 	releasesOut := filepath.Join(outDir, "releases")
-	if err := os.MkdirAll(releasesOut, 0o755); err != nil {
+	if err := os.MkdirAll(releasesOut, 0o750); err != nil {
 		return err
 	}
 	zipPath := filepath.Join(releasesOut, zipName)
