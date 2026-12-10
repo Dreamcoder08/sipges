@@ -14,6 +14,7 @@ import { createWebApp } from '../../api/src/platform/http/web-app.ts';
 import { getPath } from 'hono/utils/url';
 import { workerWebAssets } from './assets.ts';
 import type { Env, ExecutionContext } from './bindings.ts';
+import { handleDesktopFeedRequest, isDesktopFeedPath } from './desktop-feed.ts';
 import { createGoProxy } from './go-proxy.ts';
 import { GO_ROUTES, forwardToGo, goRoutingEnabled, routesToGo } from './go-routes.ts';
 import { MIGRATIONS } from './migrations.ts';
@@ -203,7 +204,15 @@ const unavailable = (error: unknown) => {
 
 export default {
   fetch: async (request: Request, env: Env, ctx: ExecutionContext): Promise<Response> => {
-    if (isSpaRequest(request.method, getPath(request), request.headers.get('accept'))) {
+    const pathname = getPath(request);
+    if (isDesktopFeedPath(pathname)) {
+      return handleDesktopFeedRequest(
+        request,
+        env.DESKTOP_UPDATES,
+        typeof env.DESKTOP_FEED_TOKEN === 'string' ? env.DESKTOP_FEED_TOKEN : undefined,
+      );
+    }
+    if (isSpaRequest(request.method, pathname, request.headers.get('accept'))) {
       let web: ReturnType<typeof webAppFor>;
       try {
         web = webAppFor(env);
