@@ -125,8 +125,9 @@ func isDir(path string) bool {
 	return err == nil && info.IsDir()
 }
 
-// resolveBins finds a version's Go mode (go/api, go/migrations), its PostgreSQL 18 (postgresql/bin,
-// else pgBin) and its web folder.
+// resolveBins finds a version's Go mode (go/api, go/migrations), its PostgreSQL 18
+// (<version>/postgresql/bin, else shared <root>/runtime/pg18-*/bin per ADR 0037 §6, else pgBin)
+// and its web folder.
 func resolveBins(versionDir, pgBin string) (versionBins, error) {
 	b := versionBins{
 		api:        filepath.Join(versionDir, "go", program("api")),
@@ -135,6 +136,8 @@ func resolveBins(versionDir, pgBin string) (versionBins, error) {
 	}
 	if bundled := filepath.Join(versionDir, "postgresql", "bin"); isDir(bundled) {
 		b.pgBin = bundled
+	} else if shared := resolveSharedPGBin(versionDir); shared != "" {
+		b.pgBin = shared
 	}
 	if b.pgBin == "" {
 		return versionBins{}, &userError{
@@ -146,6 +149,70 @@ func resolveBins(versionDir, pgBin string) (versionBins, error) {
 		b.web = web
 	}
 	return b, nil
+}
+
+// resolveSharedPGBin locates a shared PostgreSQL 18 runtime under <root>/runtime/<name>/bin
+// for thin app-only releases (ADR 0037 §6). It never follows symlinks on runtime/ or its child.
+func resolveSharedPGBin(versionDir string) string {
+	parent := filepath.Dir(versionDir)
+	if !strings.EqualFold(filepath.Base(parent), "versions") {
+		return ""
+	}
+	root := filepath.Dir(parent)
+	runtimeDir := filepath.Join(root, "runtime")
+	if !isRealDir(runtimeDir) {
+		return ""
+	}
+	if data, err := os.ReadFile(filepath.Join(versionDir, "pg18-runtime.txt")); err == nil { //nolint:gosec // version's own runtime pin
+		name := strings.TrimSpace(string(data))
+		if !isSafePG18RuntimeName(name) {
+			return ""
+		}
+		candidate := filepath.Join(runtimeDir, name)
+		bin := filepath.Join(candidate, "bin")
+		if isRealDir(candidate) && isRealDir(bin) {
+			return bin
+		}
+		return ""
+	}
+	entries, err := os.ReadDir(runtimeDir)
+	if err != nil {
+		return ""
+	}
+	best := ""
+	for _, e := range entries {
+		name := e.Name()
+		if !isSafePG18RuntimeName(name) {
+			continue
+		}
+		candidate := filepath.Join(runtimeDir, name)
+		bin := filepath.Join(candidate, "bin")
+		if isRealDir(candidate) && isRealDir(bin) && name > best {
+			best = name
+		}
+	}
+	if best == "" {
+		return ""
+	}
+	return filepath.Join(runtimeDir, best, "bin")
+}
+
+func isRealDir(path string) bool {
+	info, err := os.Lstat(path)
+	return err == nil && info.IsDir()
+}
+
+func isSafePG18RuntimeName(name string) bool {
+	if !strings.HasPrefix(name, "pg18-") || len(name) <= len("pg18-") || len(name) > 64 {
+		return false
+	}
+	for _, r := range name {
+		if (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z') || (r >= '0' && r <= '9') || r == '.' || r == '-' || r == '_' {
+			continue
+		}
+		return false
+	}
+	return !strings.Contains(name, "..")
 }
 
 // serverEnv is the environment of a managed API: secrets from the state folder, loopback only,
