@@ -6,7 +6,7 @@ import { z } from 'zod';
  * release); a test on each side pins it to package.json. The IRSA method version
  * (`config_version`, «Método IRSA v0.4») is separate.
  */
-export const SIPGES_VERSION = '1.1.0';
+export const SIPGES_VERSION = '1.2.0';
 
 /** GET /health — parity with app.py:617. */
 export const HealthResponse = z.object({

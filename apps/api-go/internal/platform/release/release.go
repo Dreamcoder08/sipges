@@ -5,4 +5,4 @@ package release
 
 // Version is the root package.json "version". /health and the model status report it; the IRSA
 // method version (config_version, «Método IRSA v0.4») is separate and never this one.
-const Version = "1.1.0"
+const Version = "1.2.0"

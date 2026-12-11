@@ -18,11 +18,12 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/Dreamcoder08/sipges/apps/api-go/internal/platform/desktoprelease"
 	"github.com/Dreamcoder08/sipges/apps/api-go/internal/platform/desktopupdate"
 	"github.com/Dreamcoder08/sipges/apps/api-go/internal/platform/localpg"
 )
 
-const launcherUsage = `Usage: sipges-desktop --install <root> [--releases <dir>] [--port <port>] [--pg-bin <dir>]
+const launcherUsage = `Usage: sipges-desktop --install <root> [--releases <dir|https-url>] [--port <port>] [--pg-bin <dir>]
        sipges-desktop --install <root> --prepare-only [--pg-bin <dir>]
        sipges-desktop --install <root> --release <dir> --state <dir> (--trust-key <public.pem> | --trust-release-key)
        sipges-desktop --install <root> --recover [--accept-restored-state] [--pg-bin <dir>]
@@ -34,7 +35,8 @@ const launcherUsage = `Usage: sipges-desktop --install <root> [--releases <dir>]
 Starts the current version of a managed install on 127.0.0.1 (default port 8000): its bundled
 PostgreSQL 18 (<version>/postgresql/bin, else --pg-bin or SIPGES_PG_BIN) on <state>/pg18 and its
 Go API (<version>/go/api). It checks <dir> for a newer signed release at startup and offers it in
-the app; updates run only after an administrator clicks «Actualizar». Without --releases no
+the app; updates run only after an administrator clicks «Actualizar». SIPGES_DESKTOP_UPDATE_URL
+(an https:// feed, with SIPGES_DESKTOP_UPDATE_TOKEN) wins over --releases; without either no
 check is made.
 --prepare-only creates a PostgreSQL 18 cluster in the state folder with the roles and an empty
 database (no migration: the Go launcher migrates when it starts), then stops it, so the one-time
@@ -71,8 +73,9 @@ var launcherVars = map[string]bool{
 }
 
 const (
-	checkTimeout = 10 * time.Second
-	pollEvery    = 500 * time.Millisecond
+	checkTimeout       = 10 * time.Second
+	remoteCheckTimeout = 60 * time.Second
+	pollEvery          = 500 * time.Millisecond
 	// bootTimeout bounds one migration or readiness boot of a version (boot.mjs timeoutMs).
 	bootTimeout = 120 * time.Second
 	// bootPortAttempts: the free port is released before the API binds it (boot.mjs PORT_ATTEMPTS).
@@ -123,8 +126,9 @@ func isDir(path string) bool {
 	return err == nil && info.IsDir()
 }
 
-// resolveBins finds a version's Go mode (go/api, go/migrations), its PostgreSQL 18 (postgresql/bin,
-// else pgBin) and its web folder.
+// resolveBins finds a version's Go mode (go/api, go/migrations), its PostgreSQL 18
+// (<version>/postgresql/bin, else shared <root>/runtime/pg18-*/bin per ADR 0037 §6, else pgBin)
+// and its web folder.
 func resolveBins(versionDir, pgBin string) (versionBins, error) {
 	b := versionBins{
 		api:        filepath.Join(versionDir, "go", program("api")),
@@ -133,6 +137,8 @@ func resolveBins(versionDir, pgBin string) (versionBins, error) {
 	}
 	if bundled := filepath.Join(versionDir, "postgresql", "bin"); isDir(bundled) {
 		b.pgBin = bundled
+	} else if shared := resolveSharedPGBin(versionDir); shared != "" {
+		b.pgBin = shared
 	}
 	if b.pgBin == "" {
 		return versionBins{}, &userError{
@@ -144,6 +150,70 @@ func resolveBins(versionDir, pgBin string) (versionBins, error) {
 		b.web = web
 	}
 	return b, nil
+}
+
+// resolveSharedPGBin locates a shared PostgreSQL 18 runtime under <root>/runtime/<name>/bin
+// for thin app-only releases (ADR 0037 §6). It never follows symlinks on runtime/ or its child.
+func resolveSharedPGBin(versionDir string) string {
+	parent := filepath.Dir(versionDir)
+	if !strings.EqualFold(filepath.Base(parent), "versions") {
+		return ""
+	}
+	root := filepath.Dir(parent)
+	runtimeDir := filepath.Join(root, "runtime")
+	if !isRealDir(runtimeDir) {
+		return ""
+	}
+	if data, err := os.ReadFile(filepath.Join(versionDir, "pg18-runtime.txt")); err == nil { //nolint:gosec // version's own runtime pin
+		name := strings.TrimSpace(string(data))
+		if !isSafePG18RuntimeName(name) {
+			return ""
+		}
+		candidate := filepath.Join(runtimeDir, name)
+		bin := filepath.Join(candidate, "bin")
+		if isRealDir(candidate) && isRealDir(bin) {
+			return bin
+		}
+		return ""
+	}
+	entries, err := os.ReadDir(runtimeDir)
+	if err != nil {
+		return ""
+	}
+	best := ""
+	for _, e := range entries {
+		name := e.Name()
+		if !isSafePG18RuntimeName(name) {
+			continue
+		}
+		candidate := filepath.Join(runtimeDir, name)
+		bin := filepath.Join(candidate, "bin")
+		if isRealDir(candidate) && isRealDir(bin) && name > best {
+			best = name
+		}
+	}
+	if best == "" {
+		return ""
+	}
+	return filepath.Join(runtimeDir, best, "bin")
+}
+
+func isRealDir(path string) bool {
+	info, err := os.Lstat(path) //nolint:gosec // path is constructed under the install root and validated by isSafePG18RuntimeName
+	return err == nil && info.IsDir()
+}
+
+func isSafePG18RuntimeName(name string) bool {
+	if !strings.HasPrefix(name, "pg18-") || len(name) <= len("pg18-") || len(name) > 64 {
+		return false
+	}
+	for _, r := range name {
+		if (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z') || (r >= '0' && r <= '9') || r == '.' || r == '-' || r == '_' {
+			continue
+		}
+		return false
+	}
+	return !strings.Contains(name, "..")
 }
 
 // serverEnv is the environment of a managed API: secrets from the state folder, loopback only,
@@ -672,6 +742,19 @@ func parseLauncherArgs(args []string, lookup func(string) (string, bool)) (launc
 	return o, nil
 }
 
+// updateSource is where this start checks for a newer version: SIPGES_DESKTOP_UPDATE_URL when it
+// is set, else --releases. The environment wins because the managed scripts pass the install's
+// own releases/ folder, which an update never rewrites, and the machine's HTTPS feed (ADR 0037)
+// must survive them; only a signed release is ever offered either way.
+func updateSource(releases string, lookup func(string) (string, bool)) string {
+	if raw, ok := lookup("SIPGES_DESKTOP_UPDATE_URL"); ok {
+		if url := strings.TrimSpace(raw); url != "" {
+			return url
+		}
+	}
+	return strings.TrimSpace(releases)
+}
+
 // runLauncherCLI is the managed launcher's command line; hold receives the launcher before it
 // starts, so a second stop signal can kill its server. It returns the exit code.
 func runLauncherCLI(ctx context.Context, args, environ []string, stdout, stderr io.Writer, hold func(*launcher)) int {
@@ -704,9 +787,16 @@ func runLauncherCLI(ctx context.Context, args, environ []string, stdout, stderr 
 		}
 		return 0
 	}
-	source := ""
-	if o.releases != "" {
-		if source, err = filepath.Abs(o.releases); err != nil {
+	lookup := lookupIn(environ)
+	source := updateSource(o.releases, lookup)
+	findFn := findUpdate
+	timeout := checkTimeout
+	if source != "" {
+		if isRemoteFeedURL(source) {
+			token, _ := lookup("SIPGES_DESKTOP_UPDATE_TOKEN")
+			timeout = remoteCheckTimeout
+			findFn = makeRemoteFind(ctx, token, desktoprelease.HostPlatform(), false)
+		} else if source, err = filepath.Abs(source); err != nil {
 			_, _ = fmt.Fprintln(stderr, "Error: "+err.Error())
 			return 1
 		}
@@ -714,7 +804,7 @@ func runLauncherCLI(ctx context.Context, args, environ []string, stdout, stderr 
 	hook := bootCheck(rt, filepath.Join(root, "update-boot.log"))
 	l := newLauncher(launchConfig{
 		Root: root, Source: source, Port: o.port, Log: newEventLog(stdout),
-		CheckTimeout: checkTimeout, Poll: pollEvery, Find: findUpdate,
+		CheckTimeout: timeout, Poll: pollEvery, Find: findFn,
 		Migrate: hook, Ready: hook, Verifier: releaseVerifier{},
 		Serve:       func(ctx context.Context, spec serverSpec) (server, error) { return startStack(ctx, rt, spec) },
 		StopOrphans: stopOrphanClusters(rt, root),

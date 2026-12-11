@@ -15,15 +15,17 @@ import (
 	"regexp"
 	"runtime"
 	"strings"
+	"time"
 )
 
 // Manifest is a verified release.json.
 type Manifest struct {
 	Version         string
-	MinimumPrevious *string // nil when the release accepts any installed version
-	Platform        string  // Node's process.platform: win32, linux, darwin
-	Arch            string  // Node's process.arch: x64, arm64
-	Notes           *string // release notes for the update notice, nil when absent
+	MinimumPrevious *string    // nil when the release accepts any installed version
+	Platform        string     // Node's process.platform: win32, linux, darwin
+	Arch            string     // Node's process.arch: x64, arm64
+	Notes           *string    // release notes for the update notice, nil when absent
+	ExpiresAt       *time.Time // optional RFC 3339 anti-freeze expiry in UTC (ADR 0037 §3), nil when absent
 	// Files maps each package file to its SHA-256 in hex; FileOrder lists them in manifest order.
 	Files     map[string]string
 	FileOrder []string
@@ -131,6 +133,24 @@ func validNotes(raw json.RawMessage, present bool) (*string, bool) {
 	return &s, true
 }
 
+// validExpiresAt parses an optional RFC 3339 timestamp (ADR 0037 §3): absent or null is allowed
+// for backward compatibility with local releases; any other value must be a valid RFC 3339 string.
+func validExpiresAt(raw json.RawMessage, present bool) (*time.Time, bool) {
+	if !present || jsKind(raw) == "null" {
+		return nil, true
+	}
+	s, ok := jsString(raw)
+	if !ok || s == "" {
+		return nil, false
+	}
+	t, err := time.Parse(time.RFC3339, s)
+	if err != nil {
+		return nil, false
+	}
+	utc := t.UTC()
+	return &utc, true
+}
+
 // parseManifest is JSON.parse followed by release.mjs validateManifest, rule for rule and in the
 // same order, so the first broken rule gives the message Node gives.
 func parseManifest(data []byte) (*Manifest, error) {
@@ -180,6 +200,12 @@ func parseManifest(data []byte) (*Manifest, error) {
 		return nil, fail("notes")
 	}
 	m.Notes = notes
+	expiresRaw, expiresPresent := top.get("expiresAt")
+	expiresAt, ok := validExpiresAt(expiresRaw, expiresPresent)
+	if !ok {
+		return nil, fail("expiresAt")
+	}
+	m.ExpiresAt = expiresAt
 
 	filesRaw, filesPresent := top.get("files")
 	linksRaw, linksPresent := top.get("links")

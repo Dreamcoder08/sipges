@@ -101,6 +101,10 @@ newer release is offered inside SIPGES («Nueva versión de SIPGES», «Actualiz
   installer prints its SHA-256 fingerprint: compare it with the one noted when the key was made.
 - To offer a newer release, copy its folder into `releases` in the install root. At the next
   start an administrator sees the notice; nothing is installed before «Actualizar».
+- To check a signed HTTPS feed instead, set `SIPGES_DESKTOP_UPDATE_URL` (and
+  `SIPGES_DESKTOP_UPDATE_TOKEN`) on the computer: the variable wins over the `releases` folder, so
+  later versions no longer have to be copied by hand. Nothing is installed without «Actualizar».
+  How to publish the feed: [updater/README.md](updater/README.md#remote-feed-https).
 - Running the installer again keeps the installed version and only refreshes the shortcuts. It
   keeps the state folder recorded in `install.json` too, and stops without changing anything when
   another one is given (`-State` or `SIPGES_DESKTOP_STATE`). While an update is pending or halted
