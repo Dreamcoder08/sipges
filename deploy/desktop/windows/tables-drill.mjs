@@ -102,12 +102,15 @@ function powershell(expression, path) {
   return (result.stdout ?? '').trim();
 }
 
-/** The file system of a folder's drive, as Windows names it (NTFS, FAT32, …). */
+/** The file system of a folder's drive, as Windows names it (NTFS, ReFS, FAT32, …). */
 export const driveFormat = (path) =>
   powershell(
     '(New-Object System.IO.DriveInfo ([System.IO.Path]::GetPathRoot($env:TABLES_DRILL_PATH))).DriveFormat',
     path,
   );
+
+/** Windows file systems that support directory junctions (GitHub Actions Dev Drives use ReFS). */
+export const supportsWindowsJunctions = (format) => format === 'NTFS' || format === 'ReFS';
 
 /** What Windows calls a link (Junction, SymbolicLink), or nothing. */
 export const linkType = (path) =>
@@ -186,7 +189,10 @@ export async function tablesDrill({
   await mkdir(scratch, { recursive: true });
   if (platform === 'win32') {
     const format = fileSystem(dir);
-    check(format === 'NTFS', `the drive of ${dir} is NTFS (${format || 'not read'})`);
+    check(
+      supportsWindowsJunctions(format),
+      `the drive of ${dir} supports junctions (NTFS or ReFS; got ${format || 'not read'})`,
+    );
   } else say(`not Windows (${platform}): the file system is not checked`);
 
   let appArgs = [];

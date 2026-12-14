@@ -7,7 +7,15 @@ import assert from 'node:assert/strict';
 import { mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { lastLine, report, tablesDrill } from './tables-drill.mjs';
+import { lastLine, report, supportsWindowsJunctions, tablesDrill } from './tables-drill.mjs';
+
+test('supportsWindowsJunctions accepts NTFS and ReFS and rejects FAT32/exFAT/empty', () => {
+  assert.equal(supportsWindowsJunctions('NTFS'), true);
+  assert.equal(supportsWindowsJunctions('ReFS'), true);
+  assert.equal(supportsWindowsJunctions('FAT32'), false);
+  assert.equal(supportsWindowsJunctions('exFAT'), false);
+  assert.equal(supportsWindowsJunctions(''), false);
+});
 
 test('report and lastLine: exit code, stdout and stderr apart; the last non-empty line', () => {
   assert.equal(

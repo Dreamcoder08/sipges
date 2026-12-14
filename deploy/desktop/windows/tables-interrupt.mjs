@@ -36,6 +36,7 @@ import {
   driveFormat,
   lastLine,
   report,
+  supportsWindowsJunctions,
 } from './tables-drill.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -148,7 +149,10 @@ export async function interruptDrill({
   await mkdir(scratch, { recursive: true });
   if (platform === 'win32') {
     const format = fileSystem(dir);
-    check(format === 'NTFS', `the drive of ${dir} is NTFS (${format || 'not read'})`);
+    check(
+      supportsWindowsJunctions(format),
+      `the drive of ${dir} supports junctions (NTFS or ReFS; got ${format || 'not read'})`,
+    );
   } else say(`not Windows (${platform}): SIGINT stands for Ctrl+C, the file system is not checked`);
   say(
     platform === 'win32'
