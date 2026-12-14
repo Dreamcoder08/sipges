@@ -734,6 +734,26 @@ quedan así.
   5. Expulsar el disco y volver a abrir SIPGES.
 - [ ] Anotá la fecha de la visita en T34 de `closure-roadmap.md` al volver.
 
+### Paso 8b — Activar actualizaciones remotas firmadas (opcional, modo Go — ADR 0037)
+
+Solo si la laptop queda en [modo Go](#6-pasar-los-datos-a-postgresql-18-modo-go) y querés enviar futuras
+versiones firmadas por HTTPS sin volver con un USB. El lanzador sigue verificando la firma Ed25519 con la
+clave pública fijada dentro de la versión instalada, exige clic de un administrador en «Actualizar» y
+mantiene la carpeta local como respaldo sin conexión. Detalle del operador:
+[deploy/desktop/updater/README.md](../../deploy/desktop/updater/README.md).
+
+- [ ] En Windows PowerShell (sin escribir el token en esta hoja ni en el repositorio):
+
+  ```powershell
+  setx SIPGES_DESKTOP_UPDATE_URL "https://<host-publico>/desktop-updates/feed.json"
+  setx SIPGES_DESKTOP_UPDATE_TOKEN "<token-de-solo-lectura>"
+  ```
+
+- [ ] Cerrá SIPGES por completo (`SIPGES cerrado`) y abrilo de nuevo desde el acceso directo para que el
+  lanzador Go lea las variables nuevas (`SIPGES_DESKTOP_UPDATE_URL` prevalece sobre `--releases`).
+- [ ] Si falla o no hay internet, SIPGES arranca igual y sigue aceptando carpetas firmadas en
+  `%LOCALAPPDATA%\SIPGES-app\releases`.
+
 ### Paso 9 — Claude Desktop por MCP (T36, solo después del Paso 7)
 
 Se hace únicamente si los pasos 1 a 8 terminaron bien y sobre la versión nueva, nunca sobre la vieja.
