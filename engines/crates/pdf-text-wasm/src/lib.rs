@@ -65,7 +65,7 @@ impl Engine {
 
     /// Stops running scripts once `deadline` passes. `deadline` must outlive `self`.
     fn stop_at(&self, deadline: &Instant) {
-        unsafe extern "C" fn expired(_: *mut q::JSRuntime, opaque: *mut c_void) -> c_int {
+        unsafe extern "C" fn expired(_: *mut q::JSContext, opaque: *mut c_void) -> c_int {
             // SAFETY: `opaque` is the `Instant` given to `stop_at`, alive for the whole call.
             let deadline = unsafe { &*opaque.cast::<Instant>() };
             c_int::from(Instant::now() >= *deadline)
