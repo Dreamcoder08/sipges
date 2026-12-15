@@ -9,7 +9,7 @@
     "test": "node --test src/node-version.test.ts src/discover.test.ts src/diff.test.ts src/write-proof.test.ts src/cases.test.ts src/servers.test.ts src/request.test.ts src/embedder-double.test.ts src/docx.test.ts src/pooler.test.ts"
   },
   "devDependencies": {
-    "@types/node": "^24.0.0",
+    "@types/node": "^24.19.4",
     "postgres": "^4.0.0",
     "typescript": "^7.0.2"
   }
