@@ -22,6 +22,11 @@ updates:
           - react-dom
           - '@types/react'
           - '@types/react-dom'
+      # @deck.gl/* packages share internal GLSL shaders and must move in lockstep (#618).
+      deck-gl:
+        patterns:
+          - '@deck.gl/*'
+          - '@luma.gl/*'
       dev-tooling:
         dependency-type: development
     ignore:
@@ -38,6 +43,9 @@ updates:
       # WebKit in Playwright 1.64 reports CSP violations for any native <select>; 1.63 does not.
       - dependency-name: '@playwright/test'
         versions: ['1.64.x']
+      # babel-plugin-react-compiler@1.0.0 targets Babel 7; @babel/core 8 breaks ObjectPattern default-prop compilation (#624).
+      - dependency-name: '@babel/core'
+        update-types: ['version-update:semver-major']
   - package-ecosystem: github-actions
     directory: /
     target-branch: main
