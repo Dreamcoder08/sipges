@@ -11,8 +11,8 @@ publish = false
 [workspace.dependencies]
 # float_roundtrip: parse floats exactly like JSON.parse (correctly rounded).
 # preserve_order: keep object keys in source order, as JavaScript objects do.
-serde = { version = "=1.0.229", default-features = false, features = ["std"] }
-serde_json = { version = "=1.0.154", default-features = false, features = ["std", "float_roundtrip", "preserve_order"] }
+serde = { version = "=1.0.230", default-features = false, features = ["std"] }
+serde_json = { version = "=1.0.157", default-features = false, features = ["std", "float_roundtrip", "preserve_order"] }
 # Operator tools (T43): synchronous PostgreSQL client; TLS through rustls with the ring provider
 # and the Mozilla roots. Every version was published at least two weeks before it was pinned,
 # except rusqlite 0.41.1: the owner asked for 0.41 and no 0.41 release was two weeks old yet.
