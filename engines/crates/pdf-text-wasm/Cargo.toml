@@ -11,7 +11,7 @@ publish.workspace = true
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
-rquickjs-sys = { version = "=0.14.0", default-features = false }
+rquickjs-sys = { version = "=0.15.0", default-features = false }
 
 [lints.rust]
 # The QuickJS FFI and the ABI shim are the only places that touch raw pointers.
