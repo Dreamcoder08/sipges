@@ -10,7 +10,7 @@
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
-    "postgres": "^4.1.1",
+    "postgres": "^4.3.0",
     "typescript": "^7.0.2"
   }
 }
