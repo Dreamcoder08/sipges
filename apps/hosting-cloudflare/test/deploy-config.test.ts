@@ -44,7 +44,10 @@ const OWNER_CONFIG_BEFORE = {
     not_found_handling: 'none',
   },
   hyperdrive: [{ binding: 'HYPERDRIVE', id: OWNER_HYPERDRIVE }],
-  r2_buckets: [{ binding: 'EVIDENCE', bucket_name: 'sipges-evidence' }],
+  r2_buckets: [
+    { binding: 'EVIDENCE', bucket_name: 'sipges-evidence' },
+    { binding: 'DESKTOP_UPDATES', bucket_name: 'sipges-desktop-updates' },
+  ],
   triggers: { crons: ['*/15 * * * *'] },
   vars: { SIPGES_ALLOWED_HOSTS: OWNER_HOST },
   limits: { cpu_ms: 30000 },
@@ -168,6 +171,10 @@ describe('Rendered config read by wrangler itself', () => {
       expect(config.triggers.crons).toEqual(['*/15 * * * *']);
       expect(config.r2_buckets).toEqual([
         expect.objectContaining({ binding: 'EVIDENCE', bucket_name: 'sipges-evidence' }),
+        expect.objectContaining({
+          binding: 'DESKTOP_UPDATES',
+          bucket_name: 'sipges-desktop-updates',
+        }),
       ]);
       expect(config.compatibility_date).toBe('2026-10-20');
     });

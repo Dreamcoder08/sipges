@@ -29,10 +29,14 @@ export type GoBackendNamespace = {
   ): { fetch(request: Request): Promise<Response> };
 };
 
+import type { DesktopFeedBucket } from './desktop-feed.ts';
+
 /** Bindings and variables declared in wrangler.jsonc; secrets arrive as strings too. */
 export type Env = {
   readonly HYPERDRIVE: Hyperdrive;
   readonly EVIDENCE: R2Bucket;
   readonly ASSETS: AssetFetcher;
   readonly GO_BACKEND?: GoBackendNamespace;
+  readonly DESKTOP_UPDATES?: DesktopFeedBucket;
+  readonly DESKTOP_FEED_TOKEN?: string;
 } & Readonly<Record<string, unknown>>;

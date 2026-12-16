@@ -57,6 +57,7 @@ const (
 	KindSignatureMalformed Kind = "signature-malformed" // release.sig is not canonical base64 of 64 bytes
 	KindSignatureMismatch  Kind = "signature-mismatch"  // release.sig does not verify with the trusted key
 	KindManifestInvalid    Kind = "manifest-invalid"    // the signed manifest breaks a release.mjs rule
+	KindManifestExpired    Kind = "manifest-expired"    // the signed manifest's expiresAt timestamp has passed (ADR 0037 §3)
 	KindNotNewer           Kind = "not-newer"           // the release is not newer than the installed version
 	KindMinimumPrevious    Kind = "minimum-previous"    // the installed version is below the release's minimum
 	KindPlatform           Kind = "platform"            // the release is for another platform or architecture

@@ -1,6 +1,9 @@
 package desktoprelease
 
-import "runtime"
+import (
+	"runtime"
+	"time"
+)
 
 // Platform is a platform and architecture in Node's names (process.platform, process.arch), the
 // names release manifests carry.
@@ -47,6 +50,18 @@ func CheckTarget(current *Current, m *Manifest, host Platform) error {
 	}
 	if m.Platform != host.OS || m.Arch != host.Arch {
 		return refuse(KindPlatform, "Release is for %s/%s; this computer is %s/%s", m.Platform, m.Arch, host.OS, host.Arch)
+	}
+	return nil
+}
+
+// CheckExpiry refuses a release whose signed expiresAt timestamp has passed (ADR 0037 §3).
+// Releases without expiresAt pass for backward compatibility with offline local directories.
+func CheckExpiry(m *Manifest, now time.Time) error {
+	if m.ExpiresAt == nil {
+		return nil
+	}
+	if !now.Before(*m.ExpiresAt) {
+		return refuse(KindManifestExpired, "Release %s expired at %s", m.Version, m.ExpiresAt.UTC().Format(time.RFC3339))
 	}
 	return nil
 }

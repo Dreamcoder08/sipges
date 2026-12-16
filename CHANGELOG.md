@@ -4,7 +4,11 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ## [Sin publicar]
 
+## [1.2.0] - 2026-12-10
+
 ### Añadido
+
+- Escritorio: actualizaciones firmadas por HTTPS. La instalación gestionada consulta en segundo plano un feed firmado (Ed25519, con vencimiento) servido por un bucket privado de Cloudflare, avisa a un administrador con «Actualizar» y aplica la versión nueva con copia previa, migración y vuelta atrás; sin conexión sigue sirviendo la carpeta local `releases/`. El operador firma cada versión fuera del equipo y publica el feed (ADR 0037).
 
 - Instalación local: copia de los respaldos fuera del equipo. `./sipges offsite-config` configura un remoto de rclone (SFTP o almacenamiento compatible con S3) y `./sipges offsite-to <remoto:carpeta>` sube cada respaldo, ya cifrado, en minutos y luego cada hora; una computadora que estuvo apagada se pone al día sola. Un respaldo cuenta en el remoto solo cuando sus archivos están comprobados. `./sipges restore` trae del remoto el respaldo que ya no está en el equipo y lo verifica antes de detener nada. Las credenciales quedan en `rclone/rclone.conf`, nunca en `.env`.
 

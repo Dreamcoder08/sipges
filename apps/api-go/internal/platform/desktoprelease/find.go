@@ -11,6 +11,7 @@ import (
 	"runtime"
 	"sort"
 	"strings"
+	"time"
 )
 
 // Current is the installed version current.json points to.
@@ -172,6 +173,9 @@ func FindUpdate(root, source string, host Platform) (*Found, error) {
 		rel, err := ReadRelease(dir, key)
 		if err == nil {
 			err = CheckTarget(current, rel.Manifest, host)
+		}
+		if err == nil {
+			err = CheckExpiry(rel.Manifest, time.Now().UTC())
 		}
 		if err != nil {
 			if !IsRefused(err) {

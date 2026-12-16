@@ -103,6 +103,10 @@ versión de SIPGES», «Actualizar»).
   instalador imprime su huella SHA-256: compárala con la que anotaste al crear la clave.
 - Para ofrecer una versión más nueva, copia su carpeta dentro de `releases` en la raíz. En el
   siguiente arranque un administrador ve el aviso; nada se instala antes de «Actualizar».
+- Para consultar un feed firmado por HTTPS en vez de la carpeta, define
+  `SIPGES_DESKTOP_UPDATE_URL` (y `SIPGES_DESKTOP_UPDATE_TOKEN`) en el computador: la variable gana
+  sobre la carpeta `releases`, así que las versiones siguientes ya no se copian a mano. Nada se
+  instala sin «Actualizar». Cómo publicar el feed: [updater/README.md](updater/README.md#remote-feed-https).
 - Ejecutar de nuevo el instalador conserva la versión instalada y solo renueva los accesos directos.
   También conserva la carpeta de estado anotada en `install.json`, y se detiene sin cambiar nada
   si se le da otra (`-State` o `SIPGES_DESKTOP_STATE`).
