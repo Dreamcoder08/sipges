@@ -18,7 +18,7 @@
     "@sipges/contracts": "workspace:*",
     "@sipges/kernel": "workspace:*",
     "@tanstack/react-query": "^5.105.3",
-    "@tanstack/react-router": "1.170.46",
+    "@tanstack/react-router": "1.171.0",
     "maplibre-gl": "6.21.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
