@@ -91,7 +91,7 @@ export const postgresClient = (
             throw new Error('Nested transactions are not supported');
           }),
         ),
-      ) as Promise<never>,
+      ) as unknown as Promise<never>,
   );
   return { client, close: () => sql.end({ timeout: 5 }) };
 };
