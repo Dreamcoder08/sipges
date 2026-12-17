@@ -57,6 +57,7 @@ pub fn connect(url: &str) -> Result<Client, ConnectError> {
     let roots = rustls::RootCertStore {
         roots: webpki_roots::TLS_SERVER_ROOTS.to_vec(),
     };
+    #[allow(deprecated)]
     let tls = rustls::ClientConfig::builder_with_provider(Arc::new(
         rustls::crypto::ring::default_provider(),
     ))
